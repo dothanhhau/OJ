@@ -1,6 +1,6 @@
 import hashlib
 import hmac
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
@@ -711,7 +711,7 @@ class ContestParticipation(models.Model):
 
     @cached_property
     def pre_registered(self):
-        return self.real_start.astimezone(timezone.utc).date() == date(1970, 1, 1)
+        return self.real_start.astimezone(UTC).date() == date(1970, 1, 1)
 
     @cached_property
     def start(self):

@@ -9,12 +9,26 @@
             }
 
             window.previous_template = '';
+            const formNode = document.getElementById('problem_submit');
+            if (!formNode || !document.getElementById('id_language')) return;
+            const persist = formNode.dataset.exam !== '1';
+            function draftKey() {
+                return 'vnoj:draft:' + formNode.dataset.draft + ':' + $('#id_language').val();
+            }
+            function saveDraft(editor) {
+                if (!persist) return;
+                try { localStorage.setItem(draftKey(), editor.getValue()); } catch (e) {}
+            }
 
             function update_language_template() {
                 var source = $('textarea#id_source');
                 if (source.val() == window.previous_template.replace(/\r/g, '') || source.val() == '') {
                     var lang_id = $('#id_language').val();
-                    var code = localStorage.getItem('submit:' + $('#id_language').val());
+                    var code = null;
+                    if (persist) {
+                        try { code = localStorage.getItem(draftKey()); } catch (e) {}
+                    }
+                    const original = source.val();
 
                     function update_submit_area(code) {
                         window.previous_template = code;
@@ -28,7 +42,9 @@
                         $.get('{{ url('language_template_ajax') }}', {
                             id: lang_id
                         }).done(function (template) {
-                            update_submit_area(template);
+                            if (lang_id === $('#id_language').val() && window.ace_source.getValue() === original) {
+                                update_submit_area(template);
+                            }
                         });
                     }
                 }
@@ -97,7 +113,7 @@
                     name: 'save',
                     bindKey: {win: 'Ctrl-S', mac: 'Command-S'},
                     exec: function () {
-                        localStorage.setItem('submit:' + $('#id_language').val(), editor.getSession().getValue());
+                        saveDraft(editor);
                     }
                 });
                 editor.commands.addCommand({
@@ -108,6 +124,15 @@
                     }
                 });
                 editor.getSession().setUseWrapMode(true);
+                let timer;
+                editor.session.on('change', function () {
+                    const key = draftKey();
+                    clearTimeout(timer);
+                    timer = setTimeout(function () {
+                        if (draftKey() === key) saveDraft(editor);
+                    }, 450);
+                });
+                window.addEventListener('pagehide', function () { saveDraft(editor); });
                 editor.setFontSize(14);
                 editor.setPrintMarginColumn(100);
                 editor.focus();
@@ -122,6 +147,7 @@
 
                 $(editor.container).on('drop', function (e) {
                     e.preventDefault();
+                    if (!document.getElementById('file_select')) return;
                     $('#file_select').prop('files', e.originalEvent.dataTransfer.files);
                     handleFileSelect();
                 });

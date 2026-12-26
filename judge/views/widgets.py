@@ -105,6 +105,8 @@ def static_uploader(static_file):
 
 
 def csrf_failure(request: HttpRequest, reason=''):
+    if request.path_info.startswith('/classroom/'):
+        return HttpResponseForbidden()
     # Redirect to the same page in case of CSRF failure
     # So that we can turn on cloudflare DDOS protection without
     # showing the CSRF failure page to user

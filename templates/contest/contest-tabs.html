@@ -24,6 +24,7 @@
         {% if perms.judge.moss_contest and has_moss_api_key %}
             {{ make_tab('moss', 'fa-gavel', url('contest_moss', contest.key), _('MOSS')) }}
         {% endif %}
+        {{ make_tab('exam_settings', 'fa-lock', url('exam_settings', contest.key), 'Chế độ thi') }}
         {{ make_tab('edit', 'fa-edit', url('contest_edit', contest.key), _('Edit')) }}
     {% endif %}
     {% if perms.judge.clone_contest and can_edit %}

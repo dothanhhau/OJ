@@ -13,6 +13,9 @@
         <div class="tabs">
             <ul>
                 {{ make_tab('home', 'fa-info-circle', url('organization_home', organization.slug), _('Home')) }}
+                {% if request.profile and (organization.is_admin(request.profile) or request.profile in organization) %}
+                    {{ make_tab('classroom', 'fa-book', url('classroom', organization.slug), 'Bài tập lớp') }}
+                {% endif %}
                 {{ make_tab('users', 'fa-university', organization.get_users_url(), _('Users')) }}
                 {{ make_tab('problem-list', 'fa-puzzle-piece', url('problem_list_organization', organization.slug), _('Problems list')) }}
                 {{ make_tab('contest-list', 'fa-trophy', url('contest_list_organization', organization.slug), _('Contests list')) }}

@@ -27,6 +27,7 @@ from django.views.generic.detail import SingleObjectMixin
 from reversion import revisions
 
 from judge.comments import CommentedDetailView
+from judge.exam import check_problem
 from judge.forms import LanguageLimitFormSet, ProblemCloneForm, ProblemEditForm, ProblemEditTypeGroupForm, \
     ProblemImportPolygonForm, ProblemImportPolygonStatementFormSet, ProblemSubmitForm, ProposeProblemSolutionFormSet
 from judge.models import Contest, ContestSubmission, Judge, Language, Problem, ProblemGroup, \
@@ -345,6 +346,7 @@ class ProblemSubmitMixin:
         }
 
     def handle_submission_post(self, request):
+        check_problem(request, self.object, submit=True)
         form = self.get_submit_form()
 
         if not form.is_valid():

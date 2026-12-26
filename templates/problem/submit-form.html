@@ -39,18 +39,22 @@
     {% endif %}
 {% endif %}
 
-<form id="problem_submit" action="" method="post" class="form-area" enctype="multipart/form-data">
+<form id="problem_submit" data-draft="{{ request.user.pk }}:{{ problem.code }}:{{ request.profile.current_contest_id or 0 }}"
+      data-exam="{{ 1 if request.exam_policy and request.exam_policy.require_seb else 0 }}" action="" method="post" class="form-area" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.non_field_errors() }}
     <div id="submit-wrapper">
         <div id="editor" class="hidden">
+            {% if not request.exam_policy or request.exam_policy.allow_upload %}
             <div>
                 <label for="file_select"><i>{{ _('Paste your source code here or load it from a file:') }}</i></label>
                 <input id="file_select" type="file" onchange="handleFileSelect()">
             </div>
+            {% endif %}
             {{ form.source.errors }}
             {{ form.source }}
         </div>
+        {% if not request.exam_policy or request.exam_policy.allow_upload %}
         <div id="file-submit" class="hidden">
             <div class="alert alert-warning alert-dismissable">
                 <a class="close">x</a>
@@ -60,6 +64,7 @@
             <input id="file_upload" type="file" name="submission_file" style="display: none;" onchange="handleFileChange()">
             <label for="file_upload" id="file_drag"></label>
         </div>
+        {% endif %}
         <hr>
         {% if not no_judges and has_test_data %}
             <div id="language">
@@ -67,11 +72,13 @@
                 <div id="language-select">
                     <select id="id_language" name="language">
                         {% for lang in form.fields.language.queryset %}
-                            <option value="{{ lang.id }}" data-id="{{ lang.id }}" data-name="{{ lang.name }}"
+                            {% if not lang.file_only or not request.exam_policy or request.exam_policy.allow_upload %}
+                            <option data-key="{{ lang.key }}" value="{{ lang.id }}" data-id="{{ lang.id }}" data-name="{{ lang.name }}"
                                     data-info="{{ lang.info }}" data-ace="{{ lang.ace }}" data-fileonly="{{ lang.file_only }}"
                                     data-ext="{{ lang.extension }}" data-file-size="{{ lang.file_size_limit }}"
                                     data-judge-info="{{ runtime_versions(lang.runtime_versions()) }}"
                                     {% if lang.id == default_lang.id %}selected{% endif %}>{{ lang.name }}</option>
+                            {% endif %}
                         {% endfor %}
                     </select>
                 </div>
@@ -86,6 +93,7 @@
     {% elif no_judges %}
         <span style="color: red">{{ _('No judge is available for this problem.') }}</span>
     {% else %}
+        {% include "problem/classroom-run.html" %}
         <div class="submit-bar">
             {{ form.judge }}
             <input type="submit" value="{{ _('Submit!') }}" class="button"

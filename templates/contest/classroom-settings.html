@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<a href="{{ contest.get_absolute_url() }}">Quay lại kỳ thi</a>
+<h2>{{ contest.name }}</h2>
+<p>Dùng đề riêng chưa công bố, giới hạn thí sinh theo lớp hoặc danh sách và tắt thi ảo.</p>
+<p>Địa chỉ bắt đầu trong SEB Windows <code>{{ request.build_absolute_uri(contest.get_absolute_url()) }}</code></p>
+{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+<form method="post" autocomplete="off">
+    {% csrf_token %}
+    <p><label><input type="checkbox" name="require_seb" {% if not policy or policy.require_seb %}checked{% endif %}> Yêu cầu SEB Windows qua HTTPS</label></p>
+    <p><label><input type="checkbox" name="allow_run" {% if policy and policy.allow_run %}checked{% endif %}> Cho phép chạy thử</label></p>
+    <p><label><input type="checkbox" name="allow_upload" {% if policy and policy.allow_upload %}checked{% endif %}> Cho phép tải mã nguồn lên</label></p>
+    <p>Dán khóa sau khi lưu cấu hình SEB lần cuối. Để trống để giữ khóa cũ.</p>
+    <p><label>Config Key <input type="password" autocomplete="new-password" name="config_key" maxlength="64"></label></p>
+    <p><label>Browser Exam Key, mỗi bản một dòng<br><textarea name="browser_keys" rows="3" cols="68" maxlength="2080" spellcheck="false"></textarea></label></p>
+    <button class="button">Lưu chính sách</button>
+</form>
+<h3>Phiên thi</h3>
+<p>Chỉ đặt lại khi đã xác nhận danh tính và đóng trình duyệt cũ. Thời gian thi vẫn giữ nguyên.</p>
+<table class="table">
+<tr><th>Học sinh</th><th>Bắt đầu</th><th>Xác minh lần cuối</th><th>Kết thúc</th><th>Hỗ trợ</th></tr>
+{% for s in sessions %}
+<tr><td>{{ s.participation.user.user.username }}</td><td>{{ s.started }}</td><td>{{ s.verified }}</td><td>{{ s.finished or '—' }}</td>
+<td><form method="post">{% csrf_token %}<button name="reset" value="{{ s.pk }}">Đặt lại phiên</button></form></td></tr>
+{% endfor %}
+</table>
+{% endblock %}

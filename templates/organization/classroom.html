@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block media %}
+<style>
+.class-tools {display:flex;gap:1.5em;flex-wrap:wrap;margin:1em 0}
+.class-tools form {flex:1;min-width:16em;padding:1em;border:1px solid #8794a7;border-radius:6px}
+.class-tools label {display:block;margin:0.8em 0}
+.class-grid {overflow:auto;margin:1.5em 0}
+.class-grid td,.class-grid th {padding:0.75em;text-align:center;border:1px solid #8494a6}
+.class-grid td:first-child {text-align:left;font-weight:bold}
+.class-grid .solved {color:#08734b;background:#dcfce7}
+.class-grid .late {color:#92400e;background:#fef3c7}
+</style>
+{% endblock %}
+{% block body %}
+{% set tab = 'classroom' %}
+{% include 'organization/tabs.html' %}
+{% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+{% if teacher %}
+<div class="class-tools">
+    <form method="post">
+        {% csrf_token %}
+        <h3>Giao bài cho lớp</h3>
+        <label>Bài riêng của lớp
+        <select required name="problem">
+            {% for problem in available %}<option value="{{ problem.code }}">{{ problem.name }}</option>{% endfor %}
+        </select></label>
+        <label>Hạn nộp theo giờ Việt Nam <input required name="due" type="datetime-local"></label>
+        <button class="button">Giao bài hoặc đổi hạn</button>
+    </form>
+    {% if request.user.has_perm('auth.add_user') %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <h3>Tạo tài khoản và thêm vào lớp</h3>
+        <p>Tệp CSV UTF-8 hoặc XLSX gồm hai cột <code>username</code> và <code>fullname</code>. Tối đa 200 học sinh mới.</p>
+        <label>Danh sách <input required type="file" name="students" accept=".csv,.xlsx"></label>
+        <button class="button" name="roster">Tạo và tải mật khẩu</button>
+        <p>Chỉ gửi riêng mật khẩu cho từng học sinh. Xóa tệp sau khi bàn giao.</p>
+    </form>
+    {% endif %}
+</div>
+<a class="button" href="?export=1">Xuất Excel</a>
+{% endif %}
+<h3>Tiến độ làm bài</h3>
+<p>Chỉ tính lượt luyện tập từ lúc giao bài. Sau hạn vẫn được nộp. Giờ hiển thị theo múi giờ Việt Nam.</p>
+{% if tasks %}
+<div class="class-grid"><table>
+    <thead><tr><th>Học sinh</th>
+    {% for task, due in tasks %}<th><a href="{{ task.get_absolute_url() }}">{{ task.code }}</a><br>{{ due }}</th>{% endfor %}
+    <th>Đã giải</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+        {% for mark in row %}<td class="{{ 'solved' if mark == 'AC' else 'late' if mark in ['AC trễ', 'Quá hạn'] else '' }}">{{ mark }}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+</table></div>
+<h3>Lỗi theo lượt nộp</h3>
+{% for code, count in errors %}<strong>{{ code }}</strong> × {{ count }} &nbsp;{% else %}Chưa có lỗi.{% endfor %}
+{% else %}<p>Chưa có bài tập nào được giao.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% if request.run_enabled and has_test_data and not no_judges and (not request.exam_policy or request.exam_policy.allow_run) %}
+<section id="practice-run" data-url="{{ url('classroom_run', problem.code) }}" style="margin:1em 0; text-align:left">
+    <label for="run-stdin"><strong>Dữ liệu vào</strong> · Có thể để trống</label>
+    <textarea id="run-stdin" rows="4" maxlength="65536" spellcheck="false"
+              style="display:block;width:100%;box-sizing:border-box;font-family:monospace;margin:8px 0"></textarea>
+    <button type="button" data-start class="button">Chạy thử C++17</button>
+    <button type="button" data-cancel hidden>Hủy lượt chờ</button>
+    <pre aria-live="polite" style="white-space:pre-wrap;overflow:auto;max-height:20em">Chạy thử không tính điểm. Chọn Nộp bài để chấm bằng bộ test.</pre>
+</section>
+<script defer src="{{ static('classroom-run.js') }}"></script>
+{% endif %}

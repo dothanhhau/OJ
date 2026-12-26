@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import F
@@ -170,7 +172,7 @@ class APIContestSyncSubmissions(APIContestSyncBase):
         if parsed is None:
             raise ValidationError('from_timestamp must be ISO 8601')
         if timezone.is_naive(parsed):
-            parsed = timezone.make_aware(parsed, timezone=timezone.utc)
+            parsed = timezone.make_aware(parsed, timezone=UTC)
 
         limit_param = self.request.GET.get('limit')
         if limit_param is None:
