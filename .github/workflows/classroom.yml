@@ -1,0 +1,52 @@
+name: Classroom integration
+on:
+  push:
+    branches: [feature/classroom-seb]
+    paths:
+      - '.github/workflows/classroom.yml'
+      - 'classroom_runner/**'
+      - 'scripts/classroom_fixtures.py'
+      - 'scripts/verify_classroom_judge.sh'
+permissions:
+  contents: read
+jobs:
+  judge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: VNOI-Admin/judge-server
+          ref: 2375961747a412db42e63dc13a8010ba4df68e29
+          path: pinned-judge
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the official judge
+        working-directory: pinned-judge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libseccomp-dev
+          python -m pip install 'setuptools<82' -r requirements.txt
+          python setup.py build_ext --inplace
+      - name: Verify 100 cases and reject skipped executors
+        run: |
+          printf 'runtime:\n  g++17: /usr/bin/g++\n' > "$RUNNER_TEMP/fixture.yml"
+          bash scripts/verify_classroom_judge.sh pinned-judge "$RUNNER_TEMP/fixture.yml"
+  examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run fixed C++ examples
+        run: python3 -m unittest classroom_runner.test_samples
+      - name: Verify container interface with trusted examples only
+        run: |
+          docker build -t vnoj-classroom:cpp17 classroom_runner
+          python3 -m classroom_runner.verify_container --runtime runc
