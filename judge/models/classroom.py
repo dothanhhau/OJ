@@ -25,7 +25,11 @@ class ExamPolicy(models.Model):
             if self.contest_id:
                 if not (self.contest.is_private or self.contest.is_organization_private):
                     raise ValidationError('Hãy tạo kỳ thi riêng cho lớp hoặc danh sách thí sinh.')
-                if self.contest.contest_problems.filter(problem__is_public=True).exists():
+                problems = self.contest.contest_problems
+                elsewhere = problems.model.objects.exclude(contest_id=self.contest_id)
+                if elsewhere.filter(problem_id__in=problems.values('problem_id')).exists():
+                    raise ValidationError('Mỗi đề thi SEB phải thuộc duy nhất một kỳ thi.')
+                if problems.filter(problem__is_public=True).exists():
                     raise ValidationError('Đề bảo vệ bằng SEB phải là bài riêng chưa công bố.')
 
 

@@ -244,6 +244,9 @@ class Contest(models.Model):
         return lua.eval(self.problem_label_script)
 
     def clean(self):
+        if (self.pk and not self.is_private and not self.is_organization_private and
+                getattr(getattr(self, 'exam_policy', None), 'require_seb', False)):
+            raise ValidationError('Hãy tắt chính sách SEB trước khi công khai kỳ thi.')
         # Django will complain if you didn't fill in start_time or end_time, so we don't have to.
         if self.start_time and self.end_time and self.start_time >= self.end_time:
             raise ValidationError('What is this? A contest that ended before it starts?')
@@ -769,6 +772,16 @@ class ContestParticipation(models.Model):
 
 
 class ContestProblem(models.Model):
+    def clean(self):
+        if not self.problem_id or not self.contest_id:
+            return
+        others = self.problem.contests.exclude(contest_id=self.contest_id)
+        if getattr(getattr(self.contest, 'exam_policy', None), 'require_seb', False):
+            if self.problem.is_public or others.exists():
+                raise ValidationError('Hãy chọn đề riêng chưa công bố và chưa dùng cho kỳ thi khác.')
+        elif others.filter(contest__exam_policy__require_seb=True).exists():
+            raise ValidationError('Bài đã thuộc một kỳ thi SEB.')
+
     problem = models.ForeignKey(Problem, verbose_name=_('problem'), related_name='contests', on_delete=CASCADE)
     contest = models.ForeignKey(Contest, verbose_name=_('contest'), related_name='contest_problems', on_delete=CASCADE)
     points = models.IntegerField(verbose_name=_('points'))

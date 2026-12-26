@@ -251,3 +251,46 @@ class ClassroomTests(TestCase):
         self.assertEqual(self.client.get(path, **self.seb(path)).status_code, 200)
         ExamSession.objects.update(finished=timezone.now())
         self.assertEqual(self.client.get(path, **self.seb(path)).status_code, 403)
+
+    def test_join_and_leave(self):
+        self.exam()
+        self.student.remove_contest()
+        self.part.delete()
+        join = '/contest/exam/join'
+        leave = '/contest/exam/leave'
+        self.assertEqual(self.client.post(join, **self.seb(join)).status_code, 302)
+        session = ExamSession.objects.get()
+        self.assertIsNone(session.finished)
+        self.assertEqual(self.client.post(leave, **self.seb(leave)).status_code, 302)
+        session.refresh_from_db()
+        self.assertIsNotNone(session.finished)
+        self.assertEqual(self.client.post(join, **self.seb(join)).status_code, 403)
+        self.student.refresh_from_db()
+        self.assertIsNone(self.student.current_contest_id)
+
+    def test_no_public_or_shared_exam_task(self):
+        self.exam()
+        self.policy.full_clean()
+        self.problem.is_public = True
+        with self.assertRaises(ValidationError):
+            self.problem.clean()
+        self.problem.is_public = False
+        now = timezone.now()
+        contest = Contest.objects.create(key='other', name='Other', start_time=now, end_time=now + timedelta(hours=1))
+        target = ContestProblem(contest=contest, problem=self.problem, points=100, order=1)
+        with self.assertRaises(ValidationError):
+            target.clean()
+        target.save()
+        with self.assertRaises(ValidationError):
+            self.policy.full_clean()
+
+    def test_expired_job(self):
+        url = self.run_code().json()['url']
+        CodeRun.objects.update(created=timezone.now() - timedelta(seconds=95))
+        self.assertFalse(run_next())
+        job = self.client.get(url).json()
+        self.assertEqual(job['result']['status'], 'EXPIRED')
+        self.assertEqual(CodeRun.objects.get().source, '')
+        CodeRun.objects.update(created=timezone.now() - timedelta(minutes=11))
+        self.assertFalse(run_next())
+        self.assertFalse(CodeRun.objects.exists())

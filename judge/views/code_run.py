@@ -47,8 +47,9 @@ def create(request, problem):
         if (jobs.filter(created__gt=now - timedelta(seconds=90), state__in=['queued', 'running']).exists() or
                 jobs.filter(created__gt=now - timedelta(minutes=1)).count() >= 20):
             return JsonResponse({'error': 'Đang có lượt chạy hoặc đã đạt 20 lượt/phút.'}, status=429)
-        job = CodeRun.objects.create(user=request.profile, problem=task, participation=request.participation,
-                          source=source, stdin=stdin)
+        job = CodeRun.objects.create(
+            user=request.profile, problem=task, participation=request.participation, source=source, stdin=stdin,
+        )
     return JsonResponse({'url': reverse('classroom_result', args=[job.pk]), 'state': 'queued'}, status=202)
 
 

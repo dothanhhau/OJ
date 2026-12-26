@@ -146,6 +146,10 @@ class ProblemTestcaseResultAccess:
 
 
 class Problem(models.Model):
+    def clean(self):
+        if self.pk and self.is_public and self.contests.filter(contest__exam_policy__require_seb=True).exists():
+            raise ValidationError('Hãy tắt chính sách SEB trước khi công khai đề.')
+
     SUBMISSION_SOURCE_ACCESS = (
         (SubmissionSourceAccess.FOLLOW, _('Follow global setting')),
         (SubmissionSourceAccess.ALWAYS, _('Always visible')),

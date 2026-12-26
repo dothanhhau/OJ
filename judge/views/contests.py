@@ -1750,6 +1750,8 @@ class ContestProblemMakePublic(LoginRequiredMixin, ContestMixin, SingleObjectMix
 
         now = timezone.now()
         contest_problems = contest.contest_problems.prefetch_related('problem').all()
+        if contest_problems.filter(problem__contests__contest__exam_policy__require_seb=True).exists():
+            raise PermissionDenied('Hãy tắt chính sách SEB trước khi công khai đề.')
         for contest_problem in contest_problems:
             problem = contest_problem.problem
             # - users only require write permissions for **private** problems.

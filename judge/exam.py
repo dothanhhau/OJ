@@ -53,6 +53,9 @@ def verify(request, policy, *, admission=False):
         raise PermissionDenied
     part = request.participation
     if admission and (not part or part.contest_id != contest.pk):
+        if (request.resolver_match.url_name == 'contest_join' and ExamSession.objects.filter(
+                participation__contest=contest, participation__user=profile, finished__isnull=False).exists()):
+            raise PermissionDenied
         return  # ContestJoin performs registration and access-code checks.
     if (not part or part.contest_id != contest.pk or part.user_id != profile.pk or
             not part.live or part.is_disqualified or part.pre_registered or now >= part.end_time):
@@ -91,6 +94,10 @@ class ExamMiddleware:
         policy = request.exam_policy
         if policy or request.path.startswith('/classroom/'):
             add_never_cache_headers(response)
+        if (policy and policy.require_seb and request.resolver_match.url_name == 'contest_join' and
+                request.method == 'POST' and response.status_code == 302 and request.profile.current_contest_id):
+            request.participation = request.profile.current_contest
+            verify(request, policy)
         if (policy and policy.require_seb and request.resolver_match.url_name == 'contest_leave' and
                 request.method == 'POST' and response.status_code == 302 and request.participation):
             ExamSession.objects.filter(participation=request.participation).update(finished=timezone.now())
