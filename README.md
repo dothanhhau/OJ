@@ -4,6 +4,12 @@ As a fork of [DMOJ](https://github.com/DMOJ/online-judge), VNOJ serves as [VNOI]
 
 See it live at [oj.vnoi.info](https://oj.vnoi.info/)!
 
+## Lớp học C++ và thi bằng SEB
+
+Xem [hướng dẫn cài đặt, vận hành và giới hạn đã kiểm tra](docs/TRIEN_KHAI_LOP_HOC.md)
+và [kế hoạch phát triển, tiêu chí nghiệm thu](docs/KE_HOACH_LOP_HOC.md).
+Nhánh thử nghiệm dùng Django 5.2, C++17 và SEB Windows. Tính năng Chạy thử mặc định tắt cho đến khi có máy chạy cô lập.
+
 ## Features
 
 Check out its features [here](https://github.com/DMOJ/online-judge#features).
