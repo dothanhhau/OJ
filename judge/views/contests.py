@@ -434,6 +434,10 @@ class ContestClone(ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObje
     def form_valid(self, form):
         contest = self.object
 
+        if form.cleaned_data['copy_problems'] and getattr(getattr(contest, 'exam_policy', None), 'require_seb', False):
+            form.add_error('copy_problems', 'Hãy dùng bộ đề riêng cho mỗi kỳ thi SEB.')
+            return self.form_invalid(form)
+
         # Using list() to force QuerySets evaluation, as `contest.pk = None` affects these queries
         tags = list(contest.tags.all())
         organization = contest.organization

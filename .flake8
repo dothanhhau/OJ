@@ -1,6 +1,6 @@
 [flake8]
 max-line-length = 120
-application-import-names = classroom_runner,dmoj,judge,urlshortener,django_ace,martor
+application-import-names = classroom_runner,scripts,dmoj,judge,urlshortener,django_ace,martor
 import-order-style = pycharm
 enable-extensions = G
 ignore =

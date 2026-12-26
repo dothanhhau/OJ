@@ -120,6 +120,13 @@ class ExamMiddleware:
                 verify(request, policy)
                 if policy.require_seb and key and key != policy.contest.key:
                     raise PermissionDenied
+        active = request.exam_policy
+        if active and active.require_seb and part and part.contest_id == active.contest_id:
+            if kwargs.get('problem') and not active.contest.contest_problems.filter(
+                    problem__code=kwargs['problem']).exists():
+                raise PermissionDenied
+            if name in ('problem_comments', 'contest_comments', 'language_template_ajax', 'classroom'):
+                raise PermissionDenied
         if kwargs.get('problem'):
             for policy in policies.filter(contest__contest_problems__problem__code=kwargs['problem'], require_seb=True):
                 verify(request, policy)
@@ -137,6 +144,9 @@ class ExamMiddleware:
                 raise PermissionDenied
             item = Submission.objects.select_related('problem').filter(pk=number).first()
             if item:
+                if (active and active.require_seb and
+                        (item.user_id != request.profile.pk or item.contest_object_id != active.contest_id)):
+                    raise PermissionDenied
                 check_problem(request, item.problem)
                 if item.contest_object_id:
                     for policy in policies.filter(contest_id=item.contest_object_id, require_seb=True):

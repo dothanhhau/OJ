@@ -294,3 +294,11 @@ class ClassroomTests(TestCase):
         CodeRun.objects.update(created=timezone.now() - timedelta(minutes=11))
         self.assertFalse(run_next())
         self.assertFalse(CodeRun.objects.exists())
+
+    def test_seb_no_other_source_or_external_task(self):
+        self.exam()
+        sub = Submission.objects.create(user=self.other, problem=self.problem, language=self.lang,
+                                        contest_object=self.part.contest)
+        for url in [f'/src/{sub.pk}', f'/submission/{sub.pk}', '/problem/outside', self.class_url,
+                    reverse('language_template_ajax')]:
+            self.assertEqual(self.client.get(url, **self.seb(url)).status_code, 403, url)

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/classroom.yml'
       - 'classroom_runner/**'
       - 'scripts/classroom_fixtures.py'
+      - 'scripts/classroom_bridge.py'
       - 'scripts/verify_classroom_judge.sh'
 permissions:
   contents: read
@@ -13,6 +14,15 @@ jobs:
   judge:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: dmoj
+        ports:
+          - 13306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +47,16 @@ jobs:
         run: |
           printf 'runtime:\n  g++17: /usr/bin/g++\n' > "$RUNNER_TEMP/fixture.yml"
           bash scripts/verify_classroom_judge.sh pinned-judge "$RUNNER_TEMP/fixture.yml"
+      - name: Grade via the Django submission view, Bridge and real Judge
+        run: |
+          export JUDGE_PYTHON="$(command -v python)"
+          python -m venv "$RUNNER_TEMP/site"
+          source "$RUNNER_TEMP/site/bin/activate"
+          python -m pip install wheel
+          python -m pip install -r requirements.txt
+          cp .ci.settings.py dmoj/local_settings.py
+          python manage.py compilejsi18n
+          python manage.py test scripts.classroom_bridge
   examples:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

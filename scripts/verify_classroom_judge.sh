@@ -16,6 +16,10 @@ if grep -qiE 'Skipped|ptrace.*(failed|not permitted)|failed self-test' "$tmp/log
     echo 'Judge skipped or failed a required check. Not accepted.' >&2
     exit 1
 fi
+if [[ $(grep -Ec 'Test case[[:space:]]+[0-9]+ AC ' "$tmp/log") != 100 ]]; then
+    echo 'Expected exactly 100 accepted cases.' >&2
+    exit 1
+fi
 for problem in schooladd schoolfunc; do
     grep -qF "Result of case cpp17 for $problem: Success" "$tmp/log" || {
         echo "Missing positive judge result for $problem." >&2
